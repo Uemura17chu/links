@@ -25,11 +25,25 @@
 
 const ページタイトル = "上村 リンク集";
 
+// SharePoint に先にサインインするためのページ（朝いちばんに1回押す。真っ白になったときも押す）
+const サインインURL = "https://toyonakaeduc.sharepoint.com/sites/67-gak-jh17/techer";
+
 const SP = "https://toyonakaeduc.sharepoint.com/sites/67-gak-jh17/techer/Forms/AllItems.aspx?id=%2Fsites%2F67%2Dgak%2Djh17%2Ftecher%2F%E4%BB%A4%E5%92%8C8%E5%B9%B4%E5%BA%A6%282026%E5%B9%B4%E5%BA%A6%29%2F2%2E%E5%90%84%E6%95%99%E7%A7%91%2F10%2E%E8%8B%B1%E8%AA%9E%2F1%E5%B9%B4%2F%E4%B8%8A%E6%9D%91%2FJohn%E6%95%99%E6%9D%90%E3%82%B3%E3%83%B3%E3%83%86%E3%83%B3%E3%83%84";
 const JOHN1 = SP + "%2F%E4%B8%AD%EF%BC%91%E5%B9%B4%E7%94%9F%2FJohn%E6%95%99%E6%9D%90%2F%E8%8B%B1%E8%AA%9E%2F";
 const VIEW = "&viewid=1f601060%2D1775%2D44f6%2D81dd%2D225ec5e3720b";
 
 const サイト一覧 = [
+  {
+    カテゴリー: "AI",
+    サイト: [
+      { 名前:"ChatGPT", 説明:"OpenAI", url:"https://chatgpt.com/" },
+      { 名前:"Claude", 説明:"Anthropic", url:"https://claude.ai/new" },
+      { 名前:"Gemini", 説明:"Google", url:"https://gemini.google.com/" },
+      { 名前:"Box AI", 説明:"Box → 左の「AI」", url:"https://app.box.com/" },
+      { 名前:"Suno", 説明:"AIで音楽を作る", url:"https://suno.com/" },
+      { 名前:"音読さん", 説明:"文章の読み上げ", url:"https://ondoku3.com/ja/" },
+    ]
+  },
   {
     カテゴリー: "Sunshine 教科書QR", 教室:true,
     サイト: [
@@ -86,13 +100,11 @@ const サイト一覧 = [
     ]
   },
   {
-    カテゴリー: "Microsoft 365・AI",
+    カテゴリー: "Microsoft 365",
     サイト: [
       { 名前:"学校メール", 説明:"Outlook", url:"https://outlook.cloud.microsoft/mail/" },
       { 名前:"Teams", 説明:"Web版", url:"https://teams.cloud.microsoft/v2/" },
       { 名前:"Forms", 説明:"Web版", url:"https://forms.cloud.microsoft/Pages/DesignPagev2.aspx" },
-      { 名前:"ChatGPT", 説明:"OpenAI", url:"https://chatgpt.com/" },
-      { 名前:"Claude", 説明:"Anthropic", url:"https://claude.ai/new" },
     ]
   },
 ];
@@ -113,7 +125,7 @@ const サイト一覧 = [
     line-height:1.35;
   }
   header{
-    display:flex; align-items:center; gap:16px;
+    display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px;
     background:var(--accent); color:#fff; padding:8px 20px;
   }
   header h1{ margin:0; font-size:16px; font-weight:700; }
@@ -123,6 +135,21 @@ const サイト一覧 = [
   }
   .mode button.on{ background:#fff; color:var(--accent); font-weight:700; }
 
+  a.signin{
+    display:inline-flex; align-items:center; gap:6px; text-decoration:none; font-weight:700;
+    background:#ffd34d; color:#3a2a00; border-radius:8px; padding:6px 12px; font-size:13px; white-space:nowrap;
+  }
+  a.signin:hover{ background:#ffe07a; }
+  .bar{ max-width:1700px; margin:10px auto 0; padding:0 20px; }
+  .bar .box{
+    display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px;
+    background:#fff8dc; border:1px solid #f0d77a; border-radius:10px; padding:10px 14px;
+  }
+  .bar .box.done{ background:#eef8ee; border-color:#bfe0bf; }
+  .bar .box a.signin{ font-size:15px; padding:9px 16px; }
+  .bar .note{ font-size:12px; color:#5a4a10; }
+  .bar .box.done .note{ color:#2f6b2f; }
+  .category h2 a.signin{ font-size:11px; padding:2px 8px; margin-left:8px; vertical-align:1px; }
   .wrap{ max-width:1700px; margin:0 auto; padding:10px 20px 30px; }
   .category{ margin-top:14px; }
   .category h2{
@@ -135,6 +162,7 @@ const サイト一覧 = [
   @media (max-width:850px) { .grid{ grid-template-columns:repeat(3,1fr); } }
   @media (max-width:560px) { .grid{ grid-template-columns:repeat(2,1fr); } }
 
+  .grid > *{ min-width:0; }
   a.card{
     display:flex; align-items:center; gap:8px;
     min-height:42px; padding:5px 10px 5px 0;
@@ -159,11 +187,17 @@ const サイト一覧 = [
 
 <header>
   <h1 id="pageTitle"></h1>
+  <a class="signin" data-signin target="_blank" rel="noopener">🔑 SharePointにサインイン</a>
   <div class="mode">
     <button data-mode="all">すべて</button>
     <button data-mode="class">教室用</button>
   </div>
 </header>
+
+<div class="bar"><div class="box" id="signbox">
+  <a class="signin" data-signin target="_blank" rel="noopener">🔑 まずSharePointにサインイン</a>
+  <span class="note" id="signnote"></span>
+</div></div>
 
 <div class="wrap"><div id="list"></div></div>
 
@@ -181,6 +215,13 @@ const サイト一覧 = [
 
     const h2 = document.createElement("h2");
     h2.textContent = g.カテゴリー || "";
+    // SharePoint / OneDrive のリンクがあるカテゴリーには、小さなサインインボタンも置く
+    if ((g.サイト || []).some(s => /sharepoint\.com/.test(s.url || ""))) {
+      const k = document.createElement("a");
+      k.className = "signin"; k.dataset.signin = ""; k.target = "_blank"; k.rel = "noopener";
+      k.textContent = "🔑 サインイン";
+      h2.appendChild(k);
+    }
     sec.appendChild(h2);
 
     const grid = document.createElement("div");
@@ -203,6 +244,30 @@ const サイト一覧 = [
     sec.appendChild(grid);
     list.appendChild(sec);
   });
+
+  // サインインボタン（全部同じページを開く）。押した日時を端末に覚えて、今日まだなら目立たせる
+  function today(){ const d = new Date(); return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
+  function showSign(){
+    let t = null;
+    try{ t = JSON.parse(localStorage.getItem("spSignin") || "null"); }catch(e){}
+    const box = document.getElementById("signbox"), note = document.getElementById("signnote");
+    if (t && t.day === today()) {
+      box.classList.add("done");
+      note.textContent = "今日 " + t.time + " にサインインのページを開きました。リンクが真っ白になったら、もう一度押してください。";
+    } else {
+      box.classList.remove("done");
+      note.textContent = "朝いちばんに1回押しておくと、SharePoint・OneDrive のリンクが開きやすくなります。リンクが真っ白になったときも、これを押してください。";
+    }
+  }
+  document.querySelectorAll("[data-signin]").forEach(a => {
+    a.href = サインインURL;
+    a.addEventListener("click", () => {
+      const d = new Date();
+      try{ localStorage.setItem("spSignin", JSON.stringify({ day: today(), time: d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0") })); }catch(e){}
+      setTimeout(showSign, 300);
+    });
+  });
+  showSign();
 
   // 表示モード（すべて／教室用）。端末ごとに覚える。iPadは初回「教室用」
   const btns = document.querySelectorAll(".mode button");
